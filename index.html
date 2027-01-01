@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#E8E2F7" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>IponSpace — Offline Solo Savings Planner</title>
+  <style>
+    :root {
+      --cream: #FDFBF7;
+      --bg-glow-1: rgba(232, 226, 247, 0.55);
+      --bg-glow-2: rgba(255, 232, 219, 0.6);
+      --card: #FFFFFF;
+      --lavender: #E8E2F7;
+      --lavender-dark: #7C69C4;
+      --lavender-deep: #5F4DA6;
+      --baby-blue: #DCEEFF;
+      --blue-dark: #4A89C7;
+      --peach: #FFE8DB;
+      --peach-dark: #E0825B;
+      --text: #2D2A38;
+      --muted: #7B768B;
+      --border: #EFEBF5;
+      --surface-soft: #F6F3FB;
+      --danger: #D96B6B;
+      --danger-soft: rgba(217, 107, 107, 0.18);
+      --success: #2EA66B;
+      --success-soft: rgba(46, 166, 107, 0.2);
+      --radius: 22px;
+      --shadow-soft: 0 10px 28px rgba(124, 105, 196, 0.08);
+      --nav-bg: rgba(255, 255, 255, 0.96);
+    }
+
+    body.dark {
+      --cream: #15131E;
+      --bg-glow-1: rgba(124, 105, 196, 0.16);
+      --bg-glow-2: rgba(224, 130, 91, 0.12);
+      --card: #1F1C2C;
+      --lavender: #2E2845;
+      --lavender-dark: #9B89E6;
+      --lavender-deep: #C5B9FA;
+      --baby-blue: #1E3042;
+      --blue-dark: #69A8E6;
+      --peach: #3B2822;
+      --peach-dark: #F2A07B;
+      --text: #F2EFFA;
+      --muted: #A19AB5;
+      --border: #2E2A40;
+      --surface-soft: #272336;
+      --danger: #F07A7A;
+      --danger-soft: rgba(240, 122, 122, 0.22);
+      --success: #46C987;
+      --success-soft: rgba(70, 201, 135, 0.22);
+      --shadow-soft: 0 10px 28px rgba(0, 0, 0, 0.28);
+      --nav-bg: rgba(25, 22, 36, 0.96);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 0 0 96px 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background:
+        radial-gradient(circle at 10% 5%, var(--bg-glow-1), transparent 36%),
+        radial-gradient(circle at 90% 12%, var(--bg-glow-2), transparent 32%),
+        var(--cream);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    #confettiLayer { position: fixed; inset: 0; pointer-events: none; z-index: 350; overflow: hidden; }
+    .confetti-piece {
+      position: fixed; top: -16px; border-radius: 3px; opacity: 0;
+      animation: fullConfettiFall var(--dur, 1.9s) cubic-bezier(0.22, 0.61, 0.36, 1) var(--delay, 0s) forwards;
+    }
+    @keyframes fullConfettiFall {
+      0% { transform: translate3d(0, -10px, 0) rotate(0deg) scale(1); opacity: 1; }
+      25% { opacity: 1; }
+      100% { transform: translate3d(var(--drift, 0px), 106vh, 0) rotate(var(--spin, 720deg)) scale(0.75); opacity: 0; }
+    }
+
+    #notifBanner {
+      position: fixed; top: 12px; left: 50%; transform: translate(-50%, -140%);
+      width: calc(100% - 24px); max-width: 456px; background: var(--card);
+      border: 1.5px solid var(--danger); border-radius: 18px; padding: 12px 14px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.22); z-index: 260;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #notifBanner.show { transform: translate(-50%, 0); }
+    .notif-text strong { display: block; font-size: 0.85rem; color: var(--danger); }
+    .notif-text span { font-size: 0.76rem; color: var(--muted); }
+    .notif-close { border: none; background: var(--surface-soft); color: var(--text); border-radius: 10px; padding: 6px 10px; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+
+    #splashScreen {
+      position: fixed; inset: 0;
+      background: linear-gradient(155deg, var(--lavender) 0%, var(--cream) 48%, var(--peach) 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 250; transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+    #splashScreen.hide { opacity: 0; transform: scale(1.05); pointer-events: none; }
+    .logo-wrap {
+      width: 108px; height: 108px; border-radius: 32px; background: var(--card);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 20px 44px rgba(124, 105, 196, 0.25);
+      animation: popIn 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) forwards, float 2.4s ease-in-out 0.75s infinite;
+    }
+    .splash-title { margin: 18px 0 4px; font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; opacity: 0; animation: fadeUp 0.6s ease 0.3s forwards; }
+    .splash-sub { margin: 0; font-size: 0.9rem; color: var(--muted); opacity: 0; animation: fadeUp 0.6s ease 0.45s forwards; }
+    .splash-hint { position: absolute; bottom: 34px; font-size: 0.74rem; color: var(--muted); opacity: 0; animation: fadeUp 0.6s ease 0.8s forwards; }
+
+    @keyframes popIn { 0% { transform: scale(0.3) rotate(-14deg); opacity: 0; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes cardPop { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+    @keyframes pulseBounce { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08) translateY(-4px); } }
+    @keyframes checkPop { 0% { transform: scale(0) rotate(-35deg); opacity: 0; } 65% { transform: scale(1.3) rotate(6deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+    @keyframes doneGlow { 0% { box-shadow: 0 0 0 0 rgba(46, 166, 107, 0.65); } 100% { box-shadow: 0 0 0 12px rgba(46, 166, 107, 0); } }
+
+    .overlay {
+      position: fixed; inset: 0; background: rgba(15, 13, 24, 0.55); backdrop-filter: blur(5px);
+      display: none; align-items: center; justify-content: center; z-index: 180; padding: 18px;
+    }
+    .overlay.open { display: flex; }
+    .pop-card {
+      width: 100%; max-width: 375px; background: var(--card); color: var(--text);
+      border: 1px solid var(--border); border-radius: 28px; padding: 26px 22px 22px; text-align: center;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.25); animation: cardPop 0.35s ease;
+    }
+    .pop-anim-box {
+      width: 84px; height: 84px; margin: 0 auto 14px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--lavender), var(--peach));
+      display: flex; align-items: center; justify-content: center; font-size: 2.3rem;
+      animation: pulseBounce 1.8s ease-in-out infinite;
+    }
+    .quote-pill {
+      display: inline-block; font-size: 0.7rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--peach-dark); background: var(--peach);
+      padding: 4px 12px; border-radius: 999px; margin-bottom: 12px;
+    }
+    .tip-box {
+      text-align: left; background: var(--surface-soft); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px; margin: 12px 0 16px; font-size: 0.86rem;
+    }
+    .tip-number { font-family: monospace; font-size: 1.05rem; font-weight: 800; color: var(--lavender-deep); margin: 4px 0 2px; }
+    .pop-title { margin: 0 0 8px; font-size: 1.24rem; font-weight: 800; }
+    .pop-desc { margin: 0 0 18px; font-size: 0.94rem; color: var(--text); line-height: 1.5; font-weight: 600; }
+    .tut-desc { color: var(--muted); font-weight: 400; font-size: 0.88rem; }
+    .tut-dots { display: flex; justify-content: center; gap: 6px; margin-bottom: 18px; }
+    .tut-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--border); transition: all 0.25s ease; }
+    .tut-dot.active { width: 24px; background: var(--lavender-dark); }
+    .pop-btns { display: flex; gap: 8px; }
+
+    .container { max-width: 480px; margin: 0 auto; padding: 18px 16px 24px; }
+    .page { display: none; }
+    .page.active { display: block; animation: fadeUp 0.28s ease; }
+
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .brand-row { display: flex; align-items: center; gap: 10px; }
+    .mini-logo { width: 40px; height: 40px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-soft); }
+    .brand h1 { margin: 0; font-size: 1.32rem; letter-spacing: -0.02em; }
+    .brand p { margin: 1px 0 0; font-size: 0.74rem; color: var(--muted); }
+    .header-right { display: flex; align-items: center; gap: 6px; }
+    .tip-chip-btn {
+      border: 1px solid var(--border); font-size: 0.72rem; font-weight: 800; color: var(--lavender-deep);
+      background: var(--lavender); padding: 6px 10px; border-radius: 999px; cursor: pointer;
+    }
+    .pts-pill { font-size: 0.74rem; font-weight: 800; color: var(--peach-dark); background: var(--peach); padding: 6px 10px; border-radius: 999px; cursor: pointer; }
+
+    .hero { background: linear-gradient(135deg, var(--lavender) 0%, var(--baby-blue) 58%, var(--peach) 100%); border-radius: var(--radius); padding: 22px 20px; margin-bottom: 14px; border: 1px solid var(--border); box-shadow: var(--shadow-soft); }
+    .hero-label { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .hero-total { font-size: 2.15rem; font-weight: 800; margin: 6px 0 4px; letter-spacing: -0.025em; }
+    .hero-sub { font-size: 0.84rem; color: var(--muted); margin-bottom: 16px; }
+    .progress-wrap { position: relative; padding: 6px 0; }
+    .progress-track { width: 100%; height: 12px; background: rgba(255, 255, 255, 0.55); border-radius: 999px; overflow: hidden; }
+    body.dark .progress-track { background: rgba(0, 0, 0, 0.35); }
+    .progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--lavender-dark), var(--blue-dark)); transition: width 0.55s ease; position: relative; overflow: hidden; }
+    .progress-fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent); animation: shimmer 2.2s infinite; }
+    .progress-sticker { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 28px; height: 28px; border-radius: 50%; background: var(--card); border: 2px solid var(--lavender-dark); display: flex; align-items: center; justify-content: center; font-size: 0.92rem; z-index: 2; transition: left 0.55s ease; }
+
+    .quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .qa-btn { border: none; border-radius: 16px; padding: 13px 12px; font-size: 0.86rem; font-weight: 700; cursor: pointer; box-shadow: var(--shadow-soft); }
+    .qa-deposit { background: var(--lavender-dark); color: #fff; }
+    .qa-goal { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+
+    .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 13px 14px; box-shadow: var(--shadow-soft); }
+    .stat-title { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+    .stat-val { font-size: 1.2rem; font-weight: 800; margin-top: 3px; }
+
+    .cal-card { background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow-soft); }
+    .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .cal-month { font-size: 1rem; font-weight: 800; }
+    .cal-nav { border: none; background: var(--lavender); color: var(--lavender-deep); width: 32px; height: 32px; border-radius: 10px; font-size: 1.1rem; font-weight: 700; cursor: pointer; }
+    .cal-legend { display: flex; justify-content: center; gap: 14px; font-size: 0.72rem; color: var(--muted); margin-bottom: 10px; font-weight: 600; }
+    .cal-legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .leg-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .leg-done { background: var(--success); }
+    .leg-missed { background: var(--danger); }
+    .cal-weekdays, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; }
+    .cal-weekdays div { font-size: 0.7rem; font-weight: 700; color: var(--muted); padding-bottom: 6px; }
+    .cal-day { aspect-ratio: 1; border: none; background: var(--surface-soft); border-radius: 12px; font-size: 0.82rem; font-weight: 700; color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; }
+    .cal-day.empty { background: transparent; cursor: default; }
+    .cal-day.today { border: 2px solid var(--lavender-dark); }
+    .cal-day.done { background: var(--success-soft); color: var(--success); border: 1.5px solid var(--success); }
+    .cal-day.missed { background: var(--danger-soft); color: var(--danger); border: 1.5px solid var(--danger); }
+    .cal-day.selected { outline: 2.5px solid var(--lavender-dark); outline-offset: -2px; }
+    .cal-check { position: absolute; top: 2px; right: 3px; font-size: 0.66rem; font-weight: 900; color: var(--success); line-height: 1; }
+    .cal-day.animate-done { animation: doneGlow 0.9s ease; }
+    .cal-day.animate-done .cal-check { animation: checkPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    .cal-hint { margin: 10px 0 0; font-size: 0.76rem; color: var(--muted); text-align: center; }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 15px; margin-bottom: 12px; box-shadow: var(--shadow-soft); animation: cardPop 0.3s ease backwards; }
+    .tip-banner-card { background: linear-gradient(135deg, var(--lavender), var(--peach)); border: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .tip-banner-card h4 { margin: 0 0 2px; font-size: 0.96rem; color: var(--text); }
+    .tip-banner-card p { margin: 0; font-size: 0.76rem; color: var(--muted); }
+    .section-head { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 10px; }
+    .section-head h2 { margin: 0; font-size: 1rem; font-weight: 700; }
+    .text-btn { border: none; background: none; color: var(--lavender-dark); font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+
+    .goal-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+    .goal-title { font-size: 1rem; font-weight: 700; margin: 0; }
+    .goal-meta { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .goal-pct { font-size: 0.76rem; font-weight: 800; color: var(--lavender-deep); background: var(--lavender); padding: 4px 10px; border-radius: 999px; }
+    .goal-amounts { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 8px; font-weight: 700; }
+    .goal-amounts span:last-child { color: var(--muted); font-weight: 500; }
+    .goal-actions { display: flex; gap: 8px; margin-top: 12px; }
+
+    .btn { flex: 1; border: none; border-radius: 13px; padding: 10px 12px; font-size: 0.84rem; font-weight: 700; cursor: pointer; }
+    .btn-primary { background: var(--lavender-dark); color: #fff; }
+    .btn-soft { background: var(--surface-soft); color: var(--text); }
+    .btn-danger { background: rgba(217, 107, 107, 0.16); color: var(--danger); flex: 0 0 auto; padding: 10px 13px; }
+
+    .tx-item { display: flex; justify-content: space-between; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 12px 14px; margin-bottom: 9px; }
+    .tx-left { font-size: 0.89rem; font-weight: 700; }
+    .tx-sub { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+    .tx-amt { font-size: 0.92rem; font-weight: 800; color: var(--success); }
+    .tx-amt.withdraw { color: var(--danger); }
+    .empty-state { text-align: center; padding: 24px 16px; background: var(--card); border: 1.5px dashed var(--border); border-radius: 20px; color: var(--muted); font-size: 0.86rem; }
+
+    .profile-hero { display: flex; align-items: center; gap: 14px; }
+    .me-avatar { width: 68px; height: 68px; border-radius: 22px; flex-shrink: 0; background: linear-gradient(135deg, var(--lavender), var(--peach)); display: flex; align-items: center; justify-content: center; font-size: 2rem; }
+    .profile-info h3 { margin: 0 0 3px; font-size: 1.15rem; }
+    .profile-info p { margin: 0; font-size: 0.8rem; color: var(--muted); }
+    .profile-meta-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .p-chip { font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--surface-soft); color: var(--lavender-deep); }
+
+    .checkin-box { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: linear-gradient(135deg, var(--lavender), var(--peach)); border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; }
+    .checkin-box h4 { margin: 0 0 2px; font-size: 0.95rem; }
+    .checkin-box p { margin: 0; font-size: 0.76rem; color: var(--muted); }
+    .checkin-btn { border: none; border-radius: 12px; padding: 9px 14px; font-size: 0.8rem; font-weight: 800; background: var(--lavender-dark); color: #fff; cursor: pointer; }
+    .checkin-btn:disabled { background: var(--surface-soft); color: var(--muted); cursor: default; }
+
+    .shop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .shop-item { background: var(--surface-soft); border: 1.5px solid var(--border); border-radius: 16px; padding: 11px 6px; text-align: center; cursor: pointer; }
+    .shop-item.equipped { border-color: var(--lavender-dark); background: var(--lavender); }
+    .shop-emoji { font-size: 1.65rem; display: block; margin-bottom: 4px; }
+    .shop-name { font-size: 0.72rem; font-weight: 700; display: block; }
+    .shop-price { font-size: 0.68rem; font-weight: 800; color: var(--peach-dark); margin-top: 2px; display: block; }
+    .shop-item.owned .shop-price { color: var(--success); }
+
+    .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 13px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+    .setting-row:last-child { border-bottom: none; }
+    .setting-row span { font-size: 0.9rem; font-weight: 600; }
+    .setting-row small { color: var(--muted); font-size: 0.78rem; }
+    .switch { width: 44px; height: 24px; border-radius: 999px; background: var(--border); position: relative; transition: background 0.2s ease; }
+    .switch.on { background: var(--lavender-dark); }
+    .switch::after { content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #fff; top: 3px; left: 3px; transition: transform 0.2s ease; }
+    .switch.on::after { transform: translateX(20px); }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: var(--nav-bg); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr);
+      height: calc(64px + env(safe-area-inset-bottom)); padding: 6px 6px env(safe-area-inset-bottom); z-index: 40;
+      box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.08);
+    }
+    .nav-btn { border: none; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+    .nav-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .nav-btn.active { color: var(--lavender-dark); }
+    .nav-btn.active svg { fill: rgba(124, 105, 196, 0.14); }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 13, 24, 0.45); backdrop-filter: blur(3px); display: none; align-items: flex-end; justify-content: center; z-index: 100; padding: 12px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: 100%; max-width: 460px; background: var(--card); border: 1px solid var(--border); border-radius: 26px; padding: 22px 20px; }
+    .modal h3 { margin: 0 0 6px; font-size: 1.12rem; }
+    .modal-sub { margin: 0 0 14px; font-size: 0.8rem; color: var(--lavender-deep); font-weight: 700; }
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select { width: 100%; padding: 11px 12px; border-radius: 13px; border: 1px solid var(--border); background: var(--surface-soft); font-size: 0.94rem; color: var(--text); outline: none; }
+    .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+
+  <div id="confettiLayer"></div>
+
+  <div id="notifBanner">
+    <div class="notif-text">
+      <strong id="notifTitle">Missed Deposit Alert!</strong>
+      <span id="notifMsg">May kulang na deposit log sa calendar.</span>
+    </div>
+    <button class="notif-close" id="notifCloseBtn">OK</button>
+  </div>
+
+  <div id="splashScreen" onclick="hideSplash()">
+    <div class="logo-wrap">
+      <svg width="62" height="62" viewBox="0 0 64 64" fill="none">
+        <circle cx="32" cy="34" r="22" fill="#E8E2F7"/>
+        <circle cx="32" cy="34" r="16" fill="#7C69C4"/>
+        <text x="32" y="40" text-anchor="middle" fill="#FFFFFF" font-size="20" font-weight="800" font-family="sans-serif">₱</text>
+        <path d="M46 12L48 17L53 19L48 21L46 26L44 21L39 19L44 17L46 12Z" fill="#E0825B"/>
+        <circle cx="16" cy="18" r="3.5" fill="#4A89C7"/>
+      </svg>
+    </div>
+    <h1 class="splash-title">IponSpace</h1>
+    <p class="splash-sub">Offline solo savings planner</p>
+    <span class="splash-hint">Tap anywhere to enter</span>
+  </div>
+
+  <div class="overlay" id="quoteOverlay">
+    <div class="pop-card">
+      <div class="pop-anim-box">✨</div>
+      <span class="quote-pill">Daily Savings Quote</span>
+      <p class="pop-desc" id="popupQuoteText"></p>
+      <div class="pop-btns">
+        <button class="btn btn-primary" id="closeQuoteBtn">Let’s Save!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIP / DONATE POPUP -->
+  <div class="overlay" id="tipOverlay">
+    <div class="pop-card">
+      <div class="pop-anim-box">💜</div>
+      <h3 class="pop-title">Nice Savings Check!</h3>
+      <p class="tut-desc" style="margin:0;">Free & offline forever. Kung nakatulong ang IponSpace, pwede kang mag-send ng voluntary tip via GCash.</p>
+      <div class="tip-box">
+        <small style="color:var(--muted);">GCash Account</small>
+        <div class="tip-number" id="tipNumberDisplay">0977-334-1929</div>
+        <div style="font-size:0.82rem; color:var(--muted);" id="tipNameDisplay">Jhedrick Vrylle Vigil</div>
+        <button class="btn btn-soft" style="width:100%; margin-top:10px;" id="copyTipBtn">Copy GCash Number</button>
+      </div>
+      <div class="pop-btns">
+        <button class="btn btn-soft" onclick="closeTipModal()">Skip</button>
+        <button class="btn btn-primary" id="markTippedBtn">I Sent a Tip (+15 pts)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="tutorialOverlay">
+    <div class="pop-card">
+      <div class="pop-anim-box" id="tutEmoji">✨</div>
+      <h3 class="pop-title" id="tutTitle">Welcome to IponSpace!</h3>
+      <p class="pop-desc tut-desc" id="tutDesc"></p>
+      <div class="tut-dots" id="tutDots"></div>
+      <div class="pop-btns">
+        <button class="btn btn-soft" id="tutSkipBtn">Skip</button>
+        <button class="btn btn-primary" id="tutNextBtn">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="header">
+      <div class="brand-row">
+        <div class="mini-logo">
+          <svg width="24" height="24" viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="34" r="22" fill="#E8E2F7"/>
+            <circle cx="32" cy="34" r="16" fill="#7C69C4"/>
+            <text x="32" y="41" text-anchor="middle" fill="#FFFFFF" font-size="22" font-weight="800" font-family="sans-serif">₱</text>
+          </svg>
+        </div>
+        <div class="brand">
+          <h1>IponSpace</h1>
+          <p id="todayDateLabel">Offline clock</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <button class="tip-chip-btn" onclick="openTipModal()">💜 Tip</button>
+        <span class="pts-pill" onclick="switchPage('me')">⭐ <span id="headerPts">0</span></span>
+      </div>
+    </div>
+
+    <section id="page-home" class="page active">
+      <div class="hero">
+        <div class="hero-label">Total Solo Savings</div>
+        <div class="hero-total" id="heroTotal">₱0.00</div>
+        <div class="hero-sub" id="heroSub">Goal total: ₱0.00 (0%)</div>
+        <div class="progress-wrap">
+          <div class="progress-track"><div class="progress-fill" id="heroProgress" style="width: 0%"></div></div>
+          <div class="progress-sticker" id="heroSticker" style="left: 0%">₱</div>
+        </div>
+      </div>
+      <div class="quick-actions">
+        <button class="qa-btn qa-deposit" id="homeDepositBtn">+ Add Savings</button>
+        <button class="qa-btn qa-goal" id="homeNewGoalBtn">+ New Goal</button>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-title">Active Goals</div><div class="stat-val" id="statGoals">0</div></div>
+        <div class="stat-card"><div class="stat-title">Total Deposits</div><div class="stat-val" id="statDeposits">0</div></div>
+      </div>
+      <div class="section-head"><h2>Your Top Goals</h2><button class="text-btn" onclick="switchPage('goals')">See all</button></div>
+      <div id="homeGoalsPreview"></div>
+    </section>
+
+    <section id="page-goals" class="page">
+      <div class="section-head" style="margin-top: 4px;"><h2>All Savings Goals</h2><button class="text-btn" id="newGoalBtn">+ New goal</button></div>
+      <div id="goalsList"></div>
+    </section>
+
+    <section id="page-savings" class="page">
+      <div class="cal-card">
+        <div class="cal-header">
+          <button class="cal-nav" id="prevMonthBtn">‹</button>
+          <div class="cal-month" id="calMonthLabel">January 2027</div>
+          <button class="cal-nav" id="nextMonthBtn">›</button>
+        </div>
+        <div class="cal-legend">
+          <span><i class="leg-dot leg-done"></i> Saved (✓)</span>
+          <span><i class="leg-dot leg-missed"></i> Missed</span>
+        </div>
+        <div class="cal-weekdays"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>
+        <div class="cal-grid" id="calGrid"></div>
+        <p class="cal-hint">Tap any date to log deposit • Past unlogged dates turn red</p>
+      </div>
+      <div class="section-head"><h2 id="selectedDateHeading">All Savings History</h2><button class="text-btn" id="showAllTxBtn" style="display:none;">Show all</button></div>
+      <div id="txList"></div>
+    </section>
+
+    <section id="page-me" class="page">
+      <div class="card tip-banner-card">
+        <div>
+          <h4>Support the App Maker</h4>
+          <p id="tipCountLabel">Offline tips logged: 0</p>
+        </div>
+        <button class="btn btn-primary" style="flex:0 0 auto; padding:9px 14px;" onclick="openTipModal()">Tip</button>
+      </div>
+      <div class="card">
+        <div class="profile-hero">
+          <div class="me-avatar" id="meAvatarDisplay">😊</div>
+          <div class="profile-info">
+            <h3 id="meNameDisplay">IponSaver</h3>
+            <p id="meSubDisplay">Tap Edit Profile to add your age</p>
+            <div class="profile-meta-chips" id="meMetaChips"></div>
+          </div>
+        </div>
+        <div style="margin-top: 12px;"><button class="btn btn-soft" style="width: 100%;" id="editProfileBtn">Edit Profile</button></div>
+      </div>
+      <div class="checkin-box">
+        <div><h4>Daily Check-In</h4><p id="checkinStatusText">Claim +10 pts today!</p></div>
+        <button class="checkin-btn" id="checkinBtn">Check In</button>
+      </div>
+      <div class="card">
+        <div class="section-head" style="margin: 0 0 6px;"><h2 style="font-size: 0.95rem;">Profile Icons Shop</h2><span class="text-btn" style="cursor:default;">⭐ <span id="shopPts1">0</span></span></div>
+        <div class="shop-grid" id="avatarShopGrid"></div>
+      </div>
+      <div class="card">
+        <div class="section-head" style="margin: 0 0 6px;"><h2 style="font-size: 0.95rem;">Savings Bar Stickers</h2><span class="text-btn" style="cursor:default;">Circular Icon</span></div>
+        <div class="shop-grid" id="stickerShopGrid"></div>
+      </div>
+      <div class="card">
+        <div class="setting-row" id="notifPermRow"><span>Phone Reminders</span><small id="notifPermLabel">Enable ›</small></div>
+        <div class="setting-row" id="darkModeRow"><span>Dark Mode</span><div class="switch" id="darkSwitch"></div></div>
+        <div class="setting-row" id="openQuoteRow"><span>Show Daily Quote</span><small>Pop up ›</small></div>
+        <div class="setting-row" id="replayTutRow"><span>Replay Tutorial</span><small>Watch guide ›</small></div>
+        <div class="setting-row" id="resetDataRow"><span style="color: var(--danger);">Reset All Saved Data</span><small>Clear phone</small></div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-page="home"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
+    <button class="nav-btn" data-page="goals"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg><span>Goals</span></button>
+    <button class="nav-btn" data-page="savings"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M7 12h.01M17 12h.01"/></svg><span>Savings</span></button>
+    <button class="nav-btn" data-page="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg><span>Me</span></button>
+  </nav>
+
+  <div class="modal-backdrop" id="profileModal">
+    <div class="modal">
+      <h3>Edit Profile</h3><p class="modal-sub">Personalize your Me tab</p>
+      <div class="field"><label>Name</label><input type="text" id="profName" placeholder="Your name" /></div>
+      <div class="field"><label>Age</label><input type="number" id="profAge" placeholder="e.g., 22" min="1" max="120" /></div>
+      <div class="field"><label>Relationship Status</label><select id="profRel"><option>Single</option><option>In a Relationship</option><option>Engaged</option><option>Married</option><option>Prefer not to say</option></select></div>
+      <div class="field"><label>Employment Status</label><select id="profEmp"><option>Student</option><option>Employed</option><option>Self-Employed</option><option>Freelancer</option><option>Looking for Work</option></select></div>
+      <div class="modal-actions"><button class="btn btn-soft" onclick="closeModal('profileModal')">Cancel</button><button class="btn btn-primary" id="saveProfileBtn">Save Profile</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="goalModal">
+    <div class="modal">
+      <h3>Create Savings Goal</h3>
+      <div class="field"><label>Goal name</label><input type="text" id="goalName" placeholder="e.g., Emergency Fund" /></div>
+      <div class="field"><label>Target amount (₱)</label><input type="number" id="goalTarget" placeholder="e.g., 50000" min="1" step="0.01" /></div>
+      <div class="field"><label>Target date (optional)</label><input type="date" id="goalDate" /></div>
+      <div class="modal-actions"><button class="btn btn-soft" onclick="closeModal('goalModal')">Cancel</button><button class="btn btn-primary" id="saveGoalBtn">Save Goal</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="txModal">
+    <div class="modal">
+      <h3>Log Savings</h3><p class="modal-sub" id="txModalDateLabel"></p>
+      <div class="field"><label>Choose goal</label><select id="txGoalSelect"></select></div>
+      <div class="field"><label>Type</label><select id="txType"><option value="deposit">Deposit (+)</option><option value="withdraw">Withdraw (−)</option></select></div>
+      <div class="field"><label>Amount (₱)</label><input type="number" id="txAmount" placeholder="e.g., 500" min="1" step="0.01" /></div>
+      <div class="modal-actions"><button class="btn btn-soft" onclick="closeModal('txModal')">Cancel</button><button class="btn btn-primary" id="saveTxBtn">Save</button></div>
+    </div>
+  </div>
+
+  <script>
+    const GCASH_NUMBER = '0977-334-1929';
+    const GCASH_NAME = 'Jhedrick Vrylle Vigil';
+
+    const STORAGE_KEY = 'iponspace_solo_v10_offline';
+    const TUT_KEY = 'iponspace_solo_tut_seen';
+    let splashHidden = false;
+    let currentDisplayedTotal = 0;
+    let lastCelebratedDateIso = null;
+    let tipPopupTimer = null;
+
+    const savingsQuotes = [
+      "“Hindi kailangang malaki agad. Ang mahalaga, araw-araw may naitatabi.”",
+      "“Do not save what is left after spending, but spend what is left after saving.”",
+      "“Future you will thank you for the ₱100 you chose to keep today.”",
+      "“Small consistent ipon beats one-time big savings every single time.”",
+      "“Every peso you save is a tiny brick toward your peace of mind.”",
+      "“Discipline today = freedom and options tomorrow.”"
+    ];
+
+    const avatarCatalog = [
+      { id: 'av_smile', emoji: '😊', name: 'Smile', price: 0 },
+      { id: 'av_cat', emoji: '🐱', name: 'Kitty', price: 20 },
+      { id: 'av_fox', emoji: '🦊', name: 'Fox', price: 30 },
+      { id: 'av_panda', emoji: '🐼', name: 'Panda', price: 40 },
+      { id: 'av_rocket', emoji: '🚀', name: 'Rocket', price: 50 },
+      { id: 'av_crown', emoji: '👑', name: 'Royal', price: 80 }
+    ];
+
+    const stickerCatalog = [
+      { id: 'st_peso', emoji: '₱', name: 'Peso', price: 0 },
+      { id: 'st_star', emoji: '🌟', name: 'Star', price: 20 },
+      { id: 'st_pig', emoji: '🐷', name: 'Piggy', price: 30 },
+      { id: 'st_fire', emoji: '🔥', name: 'Streak', price: 40 },
+      { id: 'st_gem', emoji: '💎', name: 'Gem', price: 60 },
+      { id: 'st_rainbow', emoji: '🌈', name: 'Rainbow', price: 70 }
+    ];
+
+    function clone(o) { return JSON.parse(JSON.stringify(o)); }
+    function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    function toIsoDate(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+    function formatPrettyDate(iso) { const p = iso.split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }); }
+
+    let nowClock = new Date();
+    let todayIso = toIsoDate(nowClock);
+    let calYear = nowClock.getFullYear();
+    let calMonth = nowClock.getMonth();
+    let selectedDateIso = null;
+    let modalDateIso = todayIso;
+
+    const quoteIndex = Math.floor(Date.now() / 86400000) % savingsQuotes.length;
+    function showQuotePopup() { document.getElementById('popupQuoteText').textContent = savingsQuotes[quoteIndex]; document.getElementById('quoteOverlay').classList.add('open'); }
+    function closeQuotePopup() { document.getElementById('quoteOverlay').classList.remove('open'); }
+
+    function openTipModal() {
+      document.getElementById('tipNumberDisplay').textContent = GCASH_NUMBER;
+      document.getElementById('tipNameDisplay').textContent = GCASH_NAME;
+      document.getElementById('tipOverlay').classList.add('open');
+    }
+    function closeTipModal() { document.getElementById('tipOverlay').classList.remove('open'); }
+
+    function hideSplash() {
+      if (splashHidden) return;
+      splashHidden = true;
+      const el = document.getElementById('splashScreen');
+      if (el) { el.classList.add('hide'); setTimeout(() => { el.style.display = 'none'; }, 550); }
+      if (!safeGet(TUT_KEY)) setTimeout(showTutorial, 320);
+      else setTimeout(showQuotePopup, 320);
+      setTimeout(checkMissedDaysAndNotify, 900);
+    }
+    setTimeout(hideSplash, 1700);
+
+    function burstFullScreenConfetti() {
+      const layer = document.getElementById('confettiLayer');
+      const colors = ['#7C69C4', '#4A89C7', '#E0825B', '#2EA66B', '#FFD166', '#FF8FA3', '#E8E2F7'];
+      for (let i = 0; i < 65; i++) {
+        const p = document.createElement('div'); p.className = 'confetti-piece';
+        p.style.left = (Math.random() * 100) + 'vw';
+        const s = 7 + Math.random() * 8; p.style.width = s + 'px'; p.style.height = (s * (0.7 + Math.random() * 0.8)) + 'px';
+        p.style.background = colors[i % colors.length];
+        p.style.setProperty('--drift', ((Math.random() - 0.5) * 180) + 'px');
+        p.style.setProperty('--spin', ((Math.random() > 0.5 ? 1 : -1) * (540 + Math.random() * 720)) + 'deg');
+        p.style.setProperty('--dur', (1.6 + Math.random() * 1.1) + 's');
+        p.style.setProperty('--delay', (Math.random() * 0.45) + 's');
+        layer.appendChild(p); setTimeout(() => p.remove(), 3300);
+      }
+    }
+
+    function animateTotal(targetVal) {
+      const el = document.getElementById('heroTotal'), start = currentDisplayedTotal, diff = targetVal - start;
+      if (Math.abs(diff) < 0.01) { el.textContent = php(targetVal); return; }
+      const t0 = performance.now();
+      function step(now) {
+        const t = Math.min(1, (now - t0) / 450);
+        el.textContent = php(start + diff * (1 - Math.pow(1 - t, 3)));
+        if (t < 1) requestAnimationFrame(step); else currentDisplayedTotal = targetVal;
+      }
+      requestAnimationFrame(step);
+    }
+
+    const tutorialSteps = [
+      { emoji: '🎯', title: 'Create Your Goals', desc: 'Add savings targets and decorate your progress bar with stickers.' },
+      { emoji: '📅', title: 'Real-Time Calendar', desc: 'Deposits turn green (✓) with confetti. Missed past days turn red.' },
+      { emoji: '💜', title: 'Offline & Tip-Supported', desc: 'Works 100% offline. Every savings check shows a quick tip card.' }
+    ];
+    let tutIndex = 0;
+
+    const defaultData = {
+      darkMode: false, points: 20, tipsLogged: 0, lastCheckIn: '', lastNotifiedDate: '',
+      profile: { name: 'IponSaver', age: '', relationship: 'Single', employment: 'Student' },
+      equippedAvatar: 'av_smile', ownedAvatars: ['av_smile'],
+      equippedSticker: 'st_peso', ownedStickers: ['st_peso'],
+      goals: [{ id: 'g1', name: 'Emergency Fund', target: 50000, date: '' }], txs: []
+    };
+
+    let state = loadState();
+    function loadState() {
+      try {
+        const raw = safeGet(STORAGE_KEY);
+        return raw ? Object.assign(clone(defaultData), JSON.parse(raw)) : clone(defaultData);
+      } catch (e) { return clone(defaultData); }
+    }
+    function saveState() { safeSet(STORAGE_KEY, JSON.stringify(state)); }
+    saveState();
+
+    function php(n) { return '₱' + Number(n || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function getGoalSaved(id) { return state.txs.filter(t => t.goalId === id).reduce((s, t) => s + (t.type === 'deposit' ? t.amount : -t.amount), 0); }
+    function getStickerEmoji() { const s = stickerCatalog.find(x => x.id === state.equippedSticker); return s ? s.emoji : '₱'; }
+    function getAvatarEmoji() { const a = avatarCatalog.find(x => x.id === state.equippedAvatar); return a ? a.emoji : '😊'; }
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function switchPage(page) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('page-' + page).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+      if (page === 'savings') renderCalendar();
+    }
+
+    function applyTheme() {
+      document.body.classList.toggle('dark', !!state.darkMode);
+      document.getElementById('darkSwitch').classList.toggle('on', !!state.darkMode);
+    }
+
+    function updateNotifLabel() {
+      const el = document.getElementById('notifPermLabel');
+      if (!('Notification' in window)) { el.textContent = 'In-app only'; return; }
+      el.textContent = Notification.permission === 'granted' ? 'Enabled ✓' : (Notification.permission === 'denied' ? 'Blocked' : 'Enable ›');
+    }
+
+    function showInAppBanner(title, msg) {
+      document.getElementById('notifTitle').textContent = title;
+      document.getElementById('notifMsg').textContent = msg;
+      document.getElementById('notifBanner').classList.add('show');
+    }
+
+    function checkMissedDaysAndNotify() {
+      const depositDates = new Set(state.txs.filter(t => t.type === 'deposit').map(t => t.dateIso));
+      const missed = [];
+      for (let d = 1; d < nowClock.getDate(); d++) {
+        const iso = `${nowClock.getFullYear()}-${String(nowClock.getMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        if (!depositDates.has(iso)) missed.push(iso);
+      }
+      if (missed.length === 0) return;
+      const msg = `${missed.length} past day(s) this month have no deposit log (marked red).`;
+      showInAppBanner('Missed Deposit Alert!', msg);
+      if (state.lastNotifiedDate !== todayIso) {
+        state.lastNotifiedDate = todayIso; saveState();
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try { new Notification('IponSpace — Missed Deposit', { body: msg }); } catch (e) {}
+        }
+      }
+    }
+
+    function buildGoalCard(g, idx) {
+      const saved = getGoalSaved(g.id), pct = g.target > 0 ? Math.min(100, Math.round((saved / g.target) * 100)) : 0;
+      return `<div class="card" style="animation-delay:${idx * 0.05}s"><div class="goal-top"><div><h3 class="goal-title">${g.name}</h3><div class="goal-meta">${g.date ? 'Target: ' + g.date : 'No target date'}</div></div><span class="goal-pct">${pct}%</span></div><div class="goal-amounts"><span>${php(saved)}</span><span>of ${php(g.target)}</span></div><div class="progress-wrap"><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div><div class="progress-sticker" style="left:${Math.max(4, Math.min(96, pct))}%">${getStickerEmoji()}</div></div><div class="goal-actions"><button class="btn btn-primary" onclick="openTxModal('${g.id}','deposit',todayIso)">+ Deposit</button><button class="btn btn-soft" onclick="openTxModal('${g.id}','withdraw',todayIso)">− Withdraw</button><button class="btn btn-danger" onclick="deleteGoal('${g.id}')">✕</button></div></div>`;
+    }
+
+    function renderShop() {
+      document.getElementById('headerPts').textContent = state.points;
+      document.getElementById('shopPts1').textContent = state.points;
+      document.getElementById('tipCountLabel').textContent = `Offline tips logged: ${state.tipsLogged || 0}`;
+      document.getElementById('avatarShopGrid').innerHTML = avatarCatalog.map(i => {
+        const o = state.ownedAvatars.includes(i.id), e = state.equippedAvatar === i.id;
+        return `<div class="shop-item ${o ? 'owned' : ''} ${e ? 'equipped' : ''}" onclick="buyOrEquipAvatar('${i.id}')"><span class="shop-emoji">${i.emoji}</span><span class="shop-name">${i.name}</span><span class="shop-price">${e ? 'Equipped' : (o ? 'Use' : '⭐ ' + i.price)}</span></div>`;
+      }).join('');
+      document.getElementById('stickerShopGrid').innerHTML = stickerCatalog.map(i => {
+        const o = state.ownedStickers.includes(i.id), e = state.equippedSticker === i.id;
+        return `<div class="shop-item ${o ? 'owned' : ''} ${e ? 'equipped' : ''}" onclick="buyOrEquipSticker('${i.id}')"><span class="shop-emoji">${i.emoji}</span><span class="shop-name">${i.name}</span><span class="shop-price">${e ? 'Active' : (o ? 'Use' : '⭐ ' + i.price)}</span></div>`;
+      }).join('');
+    }
+    function buyOrEquipAvatar(id) { const i = avatarCatalog.find(x => x.id === id); if (!i) return; if (state.ownedAvatars.includes(id)) state.equippedAvatar = id; else { if (state.points < i.price) { alert(`Need ${i.price} pts.`); return; } state.points -= i.price; state.ownedAvatars.push(id); state.equippedAvatar = id; burstFullScreenConfetti(); } saveState(); render(); }
+    function buyOrEquipSticker(id) { const i = stickerCatalog.find(x => x.id === id); if (!i) return; if (state.ownedStickers.includes(id)) state.equippedSticker = id; else { if (state.points < i.price) { alert(`Need ${i.price} pts.`); return; } state.points -= i.price; state.ownedStickers.push(id); state.equippedSticker = id; burstFullScreenConfetti(); } saveState(); render(); }
+
+    function renderProfile() {
+      const p = state.profile;
+      document.getElementById('meAvatarDisplay').textContent = getAvatarEmoji();
+      document.getElementById('meNameDisplay').textContent = p.name || 'IponSaver';
+      document.getElementById('meSubDisplay').textContent = p.age ? `${p.age} years old` : 'Tap Edit Profile to add your age';
+      document.getElementById('meMetaChips').innerHTML = `<span class="p-chip">${p.relationship}</span><span class="p-chip">${p.employment}</span>`;
+      const done = state.lastCheckIn === todayIso, btn = document.getElementById('checkinBtn');
+      btn.disabled = done; btn.textContent = done ? 'Claimed ✓' : 'Check In (+10)';
+      document.getElementById('checkinStatusText').textContent = done ? 'Come back tomorrow for +10 pts!' : 'Claim +10 pts today!';
+    }
+
+    function renderCalendar() {
+      document.getElementById('calMonthLabel').textContent = new Date(calYear, calMonth, 1).toLocaleDateString('en-PH', { month: 'long', year: 'numeric' });
+      const firstDay = new Date(calYear, calMonth, 1).getDay(), days = new Date(calYear, calMonth + 1, 0).getDate();
+      const depositDates = new Set(state.txs.filter(t => t.type === 'deposit').map(t => t.dateIso));
+      let html = '';
+      for (let i = 0; i < firstDay; i++) html += `<div class="cal-day empty"></div>`;
+      for (let d = 1; d <= days; d++) {
+        const iso = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const cls = ['cal-day'], isDone = depositDates.has(iso);
+        if (iso === todayIso) cls.push('today');
+        if (isDone) cls.push('done'); else if (iso < todayIso) cls.push('missed');
+        if (iso === selectedDateIso) cls.push('selected');
+        if (lastCelebratedDateIso === iso) cls.push('animate-done');
+        html += `<button class="${cls.join(' ')}" onclick="onCalendarDateTap('${iso}')">${isDone ? '<span class="cal-check">✓</span>' : ''}${d}</button>`;
+      }
+      document.getElementById('calGrid').innerHTML = html;
+      lastCelebratedDateIso = null;
+    }
+
+    function onCalendarDateTap(iso) { selectedDateIso = iso; renderCalendar(); renderTxList(); openTxModal(null, 'deposit', iso); }
+    function renderTxList() {
+      const h = document.getElementById('selectedDateHeading'), sa = document.getElementById('showAllTxBtn');
+      let list = [...state.txs].reverse();
+      if (selectedDateIso) { list = list.filter(t => t.dateIso === selectedDateIso); h.textContent = formatPrettyDate(selectedDateIso); sa.style.display = 'inline-block'; }
+      else { h.textContent = 'All Savings History'; sa.style.display = 'none'; }
+      document.getElementById('txList').innerHTML = list.length ? list.map(t => {
+        const g = state.goals.find(x => x.id === t.goalId);
+        return `<div class="tx-item"><div><div class="tx-left">${g ? g.name : 'Goal'}</div><div class="tx-sub">${t.dateLabel}</div></div><div class="tx-amt ${t.type === 'deposit' ? '' : 'withdraw'}">${t.type === 'deposit' ? '+' : '−'}${php(t.amount)}</div></div>`;
+      }).join('') : `<div class="empty-state">${selectedDateIso ? 'No savings logged on this date.' : 'Tap any date on the calendar to log your first ipon!'}</div>`;
+    }
+
+    function renderClockLabel() {
+      nowClock = new Date();
+      const newIso = toIsoDate(nowClock), dayChanged = newIso !== todayIso;
+      todayIso = newIso;
+      document.getElementById('todayDateLabel').textContent = `${nowClock.toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric' })} • ${nowClock.toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' })}`;
+      if (dayChanged) { calYear = nowClock.getFullYear(); calMonth = nowClock.getMonth(); render(); checkMissedDaysAndNotify(); }
+    }
+
+    function render() {
+      applyTheme(); updateNotifLabel(); renderClockLabel();
+      const totalTarget = state.goals.reduce((s, g) => s + g.target, 0);
+      const totalSaved = state.goals.reduce((s, g) => s + getGoalSaved(g.id), 0);
+      const overallPct = totalTarget > 0 ? Math.min(100, Math.round((totalSaved / totalTarget) * 100)) : 0;
+      animateTotal(totalSaved);
+      document.getElementById('heroSub').textContent = `Goal total: ${php(totalTarget)} (${overallPct}%)`;
+      document.getElementById('heroProgress').style.width = overallPct + '%';
+      document.getElementById('heroSticker').style.left = Math.max(4, Math.min(96, overallPct)) + '%';
+      document.getElementById('heroSticker').textContent = getStickerEmoji();
+      document.getElementById('statGoals').textContent = state.goals.length;
+      document.getElementById('statDeposits').textContent = state.txs.filter(t => t.type === 'deposit').length;
+      const empty = `<div class="empty-state">No savings goals yet. Tap <strong>+ New Goal</strong> to start!</div>`;
+      document.getElementById('homeGoalsPreview').innerHTML = state.goals.length ? state.goals.slice(0, 2).map((g, i) => buildGoalCard(g, i)).join('') : empty;
+      document.getElementById('goalsList').innerHTML = state.goals.length ? state.goals.map((g, i) => buildGoalCard(g, i)).join('') : empty;
+      renderProfile(); renderShop(); renderCalendar(); renderTxList();
+    }
+
+    function openTxModal(goalId, type, dateIso) {
+      if (state.goals.length === 0) { alert('Create a savings goal first!'); switchPage('goals'); openModal('goalModal'); return; }
+      modalDateIso = dateIso || todayIso;
+      document.getElementById('txModalDateLabel').textContent = 'Date: ' + formatPrettyDate(modalDateIso);
+      const sel = document.getElementById('txGoalSelect');
+      sel.innerHTML = state.goals.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+      if (goalId) sel.value = goalId;
+      document.getElementById('txType').value = type || 'deposit';
+      document.getElementById('txAmount').value = '';
+      openModal('txModal');
+    }
+    function deleteGoal(id) { if (!confirm('Delete this goal and its history?')) return; state.goals = state.goals.filter(g => g.id !== id); state.txs = state.txs.filter(t => t.goalId !== id); saveState(); render(); }
+
+    function showTutorial() { tutIndex = 0; renderTutorialStep(); document.getElementById('tutorialOverlay').classList.add('open'); }
+    function renderTutorialStep() {
+      const s = tutorialSteps[tutIndex];
+      document.getElementById('tutEmoji').textContent = s.emoji;
+      document.getElementById('tutTitle').textContent = s.title;
+      document.getElementById('tutDesc').textContent = s.desc;
+      document.getElementById('tutDots').innerHTML = tutorialSteps.map((_, i) => `<span class="tut-dot ${i === tutIndex ? 'active' : ''}"></span>`).join('');
+      document.getElementById('tutNextBtn').textContent = tutIndex === tutorialSteps.length - 1 ? 'Start Saving!' : 'Next';
+    }
+    function closeTutorial() { safeSet(TUT_KEY, '1'); document.getElementById('tutorialOverlay').classList.remove('open'); showQuotePopup(); }
+
+    document.getElementById('copyTipBtn').addEventListener('click', () => {
+      navigator.clipboard?.writeText(GCASH_NUMBER);
+      document.getElementById('copyTipBtn').textContent = 'Copied ✓';
+      setTimeout(() => document.getElementById('copyTipBtn').textContent = 'Copy GCash Number', 1600);
+    });
+    document.getElementById('markTippedBtn').addEventListener('click', () => {
+      state.tipsLogged = (state.tipsLogged || 0) + 1;
+      state.points += 15;
+      saveState(); closeTipModal(); render(); burstFullScreenConfetti();
+    });
+    document.getElementById('notifCloseBtn').addEventListener('click', () => document.getElementById('notifBanner').classList.remove('show'));
+    document.getElementById('notifPermRow').addEventListener('click', async () => {
+      if (!('Notification' in window)) { alert('In-app alerts are active!'); return; }
+      const perm = await Notification.requestPermission(); updateNotifLabel();
+      if (perm === 'granted') showInAppBanner('Reminders Enabled!', 'Alerts are ready.');
+    });
+    document.getElementById('tutSkipBtn').addEventListener('click', closeTutorial);
+    document.getElementById('tutNextBtn').addEventListener('click', () => { if (tutIndex < tutorialSteps.length - 1) { tutIndex++; renderTutorialStep(); } else closeTutorial(); });
+    document.getElementById('closeQuoteBtn').addEventListener('click', closeQuotePopup);
+    document.getElementById('openQuoteRow').addEventListener('click', showQuotePopup);
+    document.getElementById('replayTutRow').addEventListener('click', showTutorial);
+    document.getElementById('darkModeRow').addEventListener('click', () => { state.darkMode = !state.darkMode; saveState(); applyTheme(); });
+    document.getElementById('checkinBtn').addEventListener('click', () => {
+      if (state.lastCheckIn === todayIso) return;
+      state.lastCheckIn = todayIso; state.points += 10; saveState(); render(); burstFullScreenConfetti();
+    });
+    document.getElementById('editProfileBtn').addEventListener('click', () => {
+      document.getElementById('profName').value = state.profile.name || '';
+      document.getElementById('profAge').value = state.profile.age || '';
+      document.getElementById('profRel').value = state.profile.relationship || 'Single';
+      document.getElementById('profEmp').value = state.profile.employment || 'Student';
+      openModal('profileModal');
+    });
+    document.getElementById('saveProfileBtn').addEventListener('click', () => {
+      state.profile.name = document.getElementById('profName').value.trim() || 'IponSaver';
+      state.profile.age = document.getElementById('profAge').value.trim();
+      state.profile.relationship = document.getElementById('profRel').value;
+      state.profile.employment = document.getElementById('profEmp').value;
+      saveState(); closeModal('profileModal'); render();
+    });
+    document.getElementById('prevMonthBtn').addEventListener('click', () => { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderCalendar(); });
+    document.getElementById('nextMonthBtn').addEventListener('click', () => { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); });
+    document.getElementById('showAllTxBtn').addEventListener('click', () => { selectedDateIso = null; renderCalendar(); renderTxList(); });
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => switchPage(btn.dataset.page)));
+    document.getElementById('homeDepositBtn').addEventListener('click', () => openTxModal(null, 'deposit', todayIso));
+    document.getElementById('homeNewGoalBtn').addEventListener('click', () => openModal('goalModal'));
+    document.getElementById('newGoalBtn').addEventListener('click', () => openModal('goalModal'));
+    document.getElementById('resetDataRow').addEventListener('click', () => {
+      if (!confirm('Reset all saved data?')) return;
+      state = clone(defaultData); selectedDateIso = null; currentDisplayedTotal = 0; saveState(); render();
+    });
+    document.getElementById('saveGoalBtn').addEventListener('click', () => {
+      const name = document.getElementById('goalName').value.trim(), target = parseFloat(document.getElementById('goalTarget').value), date = document.getElementById('goalDate').value;
+      if (!name || isNaN(target) || target <= 0) { alert('Enter a valid goal name and amount.'); return; }
+      state.goals.push({ id: 'g_' + Date.now(), name, target, date });
+      document.getElementById('goalName').value = ''; document.getElementById('goalTarget').value = ''; document.getElementById('goalDate').value = '';
+      saveState(); closeModal('goalModal'); render();
+    });
+    document.getElementById('saveTxBtn').addEventListener('click', () => {
+      const goalId = document.getElementById('txGoalSelect').value, type = document.getElementById('txType').value, amount = parseFloat(document.getElementById('txAmount').value);
+      if (isNaN(amount) || amount <= 0) { alert('Enter a valid amount.'); return; }
+      state.txs.push({ id: 't_' + Date.now(), goalId, type, amount, dateIso: modalDateIso, dateLabel: formatPrettyDate(modalDateIso) });
+      if (type === 'deposit') { lastCelebratedDateIso = modalDateIso; selectedDateIso = modalDateIso; }
+      saveState(); closeModal('txModal'); render();
+      if (type === 'deposit') {
+        burstFullScreenConfetti();
+        if (tipPopupTimer) clearTimeout(tipPopupTimer);
+        tipPopupTimer = setTimeout(openTipModal, 1100);
+      }
+    });
+
+    render();
+    setInterval(renderClockLabel, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderClockLabel(); checkMissedDaysAndNotify(); } });
+  </script>
+</body>
+</html>

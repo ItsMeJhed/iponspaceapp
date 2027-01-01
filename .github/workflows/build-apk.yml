@@ -14,11 +14,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Prepare web assets
+        run: |
+          mkdir -p www
+          cp index.html www/index.html
       - name: Setup Capacitor
         run: |
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init IponSpace com.vxle.iponspace --web-dir=.
+          npx cap init IponSpace com.vxle.iponspace --web-dir=www
           npx cap add android
           npx cap sync android
       - name: Build Debug APK
